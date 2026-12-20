@@ -1,61 +1,74 @@
-# Client for CDNsun CDN API
+# CDNsun CDN API client for .NET
 
-SYSTEM REQUIREMENTS
+A .NET client for the CDNsun CDN API.
 
-* .NET Standard >= 2.0
+## Requirements
 
-CDN API DOCUMENTATION
+.NET 10 SDK or later. No external dependencies are required.
 
-https://cdnsun.com/knowledgebase/api
+## Installation
 
-BUILD
+Clone this repository next to your application and run the following command from your application's project directory:
 
-  To build the .NET client open the corresponding solution from **/cdn-api-client-dotnet/** folder in Visual Studio 2017 or newer and build.
-  As an alternative open **/cdn-api-client-dotnet/** folder in CMD tool and run the following command:
-```  
-dotnet build
-```  
-
-CLIENT USAGE
-
-* Create the client
-
-```
-var client = new CdnApiClient(username, password);
+```bash
+dotnet reference add ../cdn-api-client-dotnet/CDNsun.csproj
 ```
 
-* Get CDN service reports (https://cdnsun.com/knowledgebase/api/documentation/res/cdn/act/reports)
+## Authentication
 
-```
-        Dictionary<string, string> data = new Dictionary<string, string>();
-        data.Add("type", "GB");
-        data.Add("period", "4h");
-        var relativeUrl = $"cdns/{_serviceid}/reports";
-        await client.GetAsync(data, relativeUrl);
-```
-* Purge CDN service content (https://cdnsun.com/knowledgebase/api/documentation/res/cdn/act/purge)
+Set `CDNSUN_USERNAME` and `CDNSUN_PASSWORD` to your [CDN API credentials](https://cdnsun.com/knowledgebase/api/creating-and-accessing-a-cdn-api), not your dashboard login.
 
-```
-        var data = "{	\"purge_paths\" :  [ \"/path1.img\", \"/path2.img\"]}";
-        var relativeUrl = $"cdns/{_serviceid}/purge";
+## Usage
 
-        return await client.PostAsync(data, relativeUrl);
-```
+Call `GetAsync`, `PostAsync`, `PutAsync` or `DeleteAsync` with a relative path and optional data. Each call returns the complete JSON response as a `JsonElement` when awaited.
 
-NOTES
+### Get CDN service reports
 
-* The {_serviceid} stands for a CDN service ID, it is an integer number, eg. 123, to find your CDN service ID please visit the Services/How-To (https://cdnsun.com/cdn/how-to) page in the CDNsun CDN dashboard.
+```csharp
+using System;
+using CDNsun;
 
-TEST USAGE
+var client = new CdnApiClient(
+    Environment.GetEnvironmentVariable("CDNSUN_USERNAME")!,
+    Environment.GetEnvironmentVariable("CDNSUN_PASSWORD")!);
 
-Run the following command under the **/CdnClientTest/** folder:
-
-```
-dotnet run -username YOUR_API_USERNAME -password YOUR_API_PASSWORD -serviceid YOUR_CDN_SERVICE_ID
-
+var report = await client.GetAsync("cdns/123/reports", new { type = "GB", period = "24h" });
+Console.WriteLine(report);
 ```
 
-CONTACT
+Replace `123` with your CDN service ID.
 
-* W: https://cdnsun.com
-* E: info@cdnsun.com
+### Purge CDN service content
+
+Use the same client to remove files from the CDN cache:
+
+```csharp
+var response = await client.PostAsync("cdns/123/purge", new
+{
+    purge_paths = new[] { "/images/image1.jpg", "/images/image2.jpg" }
+});
+```
+
+## Error handling
+
+The client throws an exception if the request fails. `CdnApiClient.ApiException` provides the error message (`Message`), HTTP status code (`StatusCode`) and JSON response body (`Body`), if available.
+
+```csharp
+try
+{
+    var service = await client.GetAsync("cdns/123");
+    Console.WriteLine(service);
+}
+catch (CdnApiClient.ApiException ex)
+{
+    Console.Error.WriteLine($"HTTP {(int)ex.StatusCode}: {ex.Message}");
+}
+catch (Exception ex)
+{
+    Console.Error.WriteLine(ex.Message);
+}
+```
+
+## API documentation
+
+[CDNsun CDN API documentation](https://cdnsun.com/knowledgebase/api/documentation)
